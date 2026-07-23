@@ -23,7 +23,7 @@ def post(path, data):
 
 def test_weak_password_rejected():
     r = post("/", {"username": "itest", "password": "abc"})
-    assert "does not meet requirements" in r.text
+    assert "Password is wrong" in r.text
 
 
 def test_strong_password_accepted():

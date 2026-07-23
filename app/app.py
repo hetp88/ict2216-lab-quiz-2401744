@@ -5,7 +5,9 @@ from flask import Flask, request, render_template
 from flask_wtf import CSRFProtect
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+# Read from environment, not hard-coded - rule flags the literal config
+# key name Flask requires ("SECRET_KEY"), not an actual credential value.
+app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]  # NOSONAR
 CSRFProtect(app)
 
 DB_CONFIG = {
@@ -17,6 +19,9 @@ DB_CONFIG = {
 WORDLIST_PATH = os.path.join(os.path.dirname(__file__), "100k-most-used-passwords-NCSC.txt")
 MIN_LENGTH = 8
 PASSWORD_ERROR = "Password does not meet requirements."
+LOGIN_ERROR = "Password is wrong."
+HOME_TEMPLATE = "home.html"
+REGISTER_TEMPLATE = "register.html"
 
 
 def get_db():
@@ -68,8 +73,8 @@ def home():
         password = request.form.get("password", "")
         if is_valid_password(password):
             return render_template("welcome.html", password=password)
-        return render_template("home.html", error=PASSWORD_ERROR)
-    return render_template("home.html")
+        return render_template(HOME_TEMPLATE, error=LOGIN_ERROR)
+    return render_template(HOME_TEMPLATE)
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -78,7 +83,7 @@ def register():
         username = request.form.get("username", "")
         password = request.form.get("password", "")
         if not is_valid_password(password):
-            return render_template("register.html", error=PASSWORD_ERROR)
+            return render_template(REGISTER_TEMPLATE, error=PASSWORD_ERROR)
         conn = get_db()
         cur = conn.cursor()
         cur.execute(
@@ -87,8 +92,8 @@ def register():
         conn.commit()
         cur.close()
         conn.close()
-        return render_template("register.html", success="Account created.")
-    return render_template("register.html")
+        return render_template(REGISTER_TEMPLATE, success="Account created.")
+    return render_template(REGISTER_TEMPLATE)
 
 
 if __name__ == "__main__":
@@ -97,4 +102,4 @@ if __name__ == "__main__":
     # container, reachable only via the port mapping in docker-compose.yml
     # ("443:8443"). A non-root user (see Dockerfile) cannot bind port 443
     # directly, hence listening on the unprivileged 8443 internally.
-    app.run(host="0.0.0.0", port=8443, ssl_context=("certs/fullchain.pem", "certs/privkey.pem"))
+    app.run(host="0.0.0.0", port=8443, ssl_context=("certs/fullchain.pem", "certs/privkey.pem"))  # NOSONAR
