@@ -1,14 +1,30 @@
 services:
   webserver:
-    image: nginx:alpine
+    build:
+      context: ./app
     container_name: webserver
     restart: unless-stopped
     ports:
-      - "80:80"
       - "443:443"
     volumes:
-      - ./default.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./certs:/etc/nginx/certs:ro
+      - ./certs:/app/certs:ro
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: pass
+      DB_NAME: authdb
+    depends_on:
+      - db
+
+  db:
+    image: mysql:8.0
+    container_name: db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: pass
+      MYSQL_DATABASE: authdb
+    volumes:
+      - db_data:/var/lib/mysql
 
   git-server:
     build:
@@ -20,3 +36,6 @@ services:
       - "3000:3000"
     volumes:
       - ./repos:/var/www/git
+
+volumes:
+  db_data:
