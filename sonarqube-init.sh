@@ -12,12 +12,26 @@ echo "SonarQube is up."
 
 if curl -sf -u "admin:${NEW_PASSWORD}" "$SONAR_URL/api/authentication/validate" | grep -q '"valid":true'; then
   echo "Admin password already configured."
-  exit 0
+else
+  echo "Setting admin password..."
+  curl -s -u admin:admin -X POST "$SONAR_URL/api/users/change_password" \
+    --data-urlencode "login=admin" \
+    --data-urlencode "password=${NEW_PASSWORD}" \
+    --data-urlencode "previousPassword=admin"
+  echo "Admin password set."
 fi
 
-echo "Setting admin password..."
-curl -s -u admin:admin -X POST "$SONAR_URL/api/users/change_password" \
-  --data-urlencode "login=admin" \
-  --data-urlencode "password=${NEW_PASSWORD}" \
-  --data-urlencode "previousPassword=admin"
-echo "Admin password set."
+echo "Ensuring project exists: ${SONAR_PROJECT_KEY}"
+curl -s -u "admin:${NEW_PASSWORD}" -X POST "$SONAR_URL/api/projects/create" \
+  --data-urlencode "project=${SONAR_PROJECT_KEY}" \
+  --data-urlencode "name=${SONAR_PROJECT_KEY}" > /dev/null || true
+
+echo "Generating scan token..."
+curl -s -u "admin:${NEW_PASSWORD}" -X POST "$SONAR_URL/api/user_tokens/revoke" \
+  --data-urlencode "name=scan-token" > /dev/null || true
+
+curl -s -u "admin:${NEW_PASSWORD}" -X POST "$SONAR_URL/api/user_tokens/generate" \
+  --data-urlencode "name=scan-token" \
+  | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' > /shared/token.txt
+
+echo "Token saved to /shared/token.txt."

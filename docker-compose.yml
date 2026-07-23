@@ -68,13 +68,30 @@ services:
   sonarqube-init:
     image: curlimages/curl:latest
     container_name: sonarqube-init
+    user: root
     depends_on:
       - sonarqube
     volumes:
       - ./sonarqube-init.sh:/sonarqube-init.sh:ro
+      - sonar_shared:/shared
     entrypoint: ["/bin/sh", "/sonarqube-init.sh"]
     environment:
       NEW_ADMIN_PASSWORD: "2401744@SIT.singaporetech.edu.sg"
+      SONAR_PROJECT_KEY: lab-quiz-webapp
+
+  sonarqube-scan:
+    image: sonarsource/sonar-scanner-cli
+    container_name: sonarqube-scan
+    depends_on:
+      sonarqube-init:
+        condition: service_completed_successfully
+    volumes:
+      - ./app:/usr/src:ro
+      - sonar_shared:/shared
+      - ./sonarqube-scan.sh:/sonarqube-scan.sh:ro
+    entrypoint: ["/bin/sh", "/sonarqube-scan.sh"]
+    environment:
+      SONAR_PROJECT_KEY: lab-quiz-webapp
 
 volumes:
   db_data:
@@ -82,3 +99,4 @@ volumes:
   sonarqube_extensions:
   sonarqube_logs:
   sonarqube_postgresql:
+  sonar_shared:
