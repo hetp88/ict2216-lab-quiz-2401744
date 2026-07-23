@@ -9,3 +9,14 @@ services:
     volumes:
       - ./default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./certs:/etc/nginx/certs:ro
+
+  git-server:
+    build:
+      context: .
+      dockerfile: gitserver.Dockerfile
+    container_name: git-server
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./repos:/var/www/git
