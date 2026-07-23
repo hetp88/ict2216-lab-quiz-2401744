@@ -5,7 +5,7 @@ services:
     container_name: webserver
     restart: unless-stopped
     ports:
-      - "443:443"
+      - "443:8443"
     volumes:
       - ./certs:/app/certs:ro
     environment:
@@ -13,6 +13,7 @@ services:
       DB_USER: root
       DB_PASSWORD: pass
       DB_NAME: authdb
+      SECRET_KEY: "97ee6dbc2bf3b4dbd538a7da0114ede952afeb8d22e88051c9ed6a4c1750e55d"
     depends_on:
       - db
 

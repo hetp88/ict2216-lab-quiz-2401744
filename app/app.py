@@ -2,13 +2,16 @@ import os
 import time
 import mysql.connector
 from flask import Flask, request, render_template
+from flask_wtf import CSRFProtect
 
 app = Flask(__name__)
+app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+CSRFProtect(app)
 
 DB_CONFIG = {
     "host": os.environ.get("DB_HOST", "db"),
     "user": os.environ.get("DB_USER", "root"),
-    "password": os.environ.get("DB_PASSWORD", "pass"),
+    "password": os.environ["DB_PASSWORD"],
     "database": os.environ.get("DB_NAME", "authdb"),
 }
 WORDLIST_PATH = os.path.join(os.path.dirname(__file__), "100k-most-used-passwords-NCSC.txt")
@@ -90,4 +93,8 @@ def register():
 
 if __name__ == "__main__":
     init_db()
-    app.run(host="0.0.0.0", port=443, ssl_context=("certs/fullchain.pem", "certs/privkey.pem"))
+    # Binding 0.0.0.0 is required here: this process runs inside a Docker
+    # container, reachable only via the port mapping in docker-compose.yml
+    # ("443:8443"). A non-root user (see Dockerfile) cannot bind port 443
+    # directly, hence listening on the unprivileged 8443 internally.
+    app.run(host="0.0.0.0", port=8443, ssl_context=("certs/fullchain.pem", "certs/privkey.pem"))
