@@ -1,0 +1,9 @@
+{
+  "name": "lab-quiz-frontend-lint",
+  "private": true,
+  "devDependencies": {
+    "eslint": "^9",
+    "eslint-plugin-security": "^3",
+    "@microsoft/eslint-formatter-sarif": "^3"
+  }
+}
