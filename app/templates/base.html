@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html>
-<head><title>{% block title %}{% endblock %}</title><script src="/static/validate.js"></script></head>
+<head>
+  <title>{% block title %}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/validate.js"></script>
+</head>
 <body>
   <h1>{% block heading %}{% endblock %}</h1>
   {% if error %}<p style="color:red">{{ error }}</p>{% endif %}

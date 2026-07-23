@@ -1,0 +1,9 @@
+body {
+  padding: 20px;
+  font-family: sans-serif;
+}
+
+form label {
+  display: block;
+  padding: 4px 0;
+}
