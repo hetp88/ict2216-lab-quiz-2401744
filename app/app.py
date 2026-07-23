@@ -13,6 +13,7 @@ DB_CONFIG = {
 }
 WORDLIST_PATH = os.path.join(os.path.dirname(__file__), "100k-most-used-passwords-NCSC.txt")
 MIN_LENGTH = 8
+PASSWORD_ERROR = "Password does not meet requirements."
 
 
 def get_db():
@@ -64,7 +65,7 @@ def home():
         password = request.form.get("password", "")
         if is_valid_password(password):
             return render_template("welcome.html", password=password)
-        return render_template("home.html", error="Password does not meet requirements.")
+        return render_template("home.html", error=PASSWORD_ERROR)
     return render_template("home.html")
 
 
@@ -74,7 +75,7 @@ def register():
         username = request.form.get("username", "")
         password = request.form.get("password", "")
         if not is_valid_password(password):
-            return render_template("register.html", error="Password does not meet requirements.")
+            return render_template("register.html", error=PASSWORD_ERROR)
         conn = get_db()
         cur = conn.cursor()
         cur.execute(
