@@ -1,0 +1,68 @@
+name: CI - Integration, Dependency Check, UI Test
+
+on: [push, workflow_dispatch]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Start web app + database
+        run: sudo docker-compose up -d --build webserver db
+
+      - name: Wait for web app to be ready
+        run: |
+          for i in $(seq 1 30); do
+            curl -sk https://localhost/ && exit 0
+            sleep 2
+          done
+          echo "Web app did not become ready in time" && exit 1
+
+      - name: OWASP Dependency Check
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: "LabQuiz-WebApp"
+          path: "app"
+          format: "HTML"
+          out: "dependency-check-report"
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+
+      - name: Upload Dependency Check report
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: dependency-check-report
+
+      - name: Install test dependencies
+        run: pip install pytest requests selenium
+
+      - name: Run integration tests
+        run: pytest tests/integration_test.py -v
+
+      - name: Start Selenium (Chrome)
+        run: sudo docker run -d -p 4444:4444 --network host --name selenium selenium/standalone-chrome
+
+      - name: Wait for Selenium to be ready
+        run: |
+          for i in $(seq 1 30); do
+            curl -s http://localhost:4444/wd/hub/status && exit 0
+            sleep 2
+          done
+          echo "Selenium did not become ready in time" && exit 1
+
+      - name: Run UI test
+        run: python tests/ui_test.py
+
+      - name: Tear down
+        if: always()
+        run: |
+          sudo docker rm -f selenium || true
+          sudo docker-compose down -v || true
